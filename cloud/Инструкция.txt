@@ -1,0 +1,99 @@
+Монолитный докер:
+
+-один контейнер
+-внутри Flask + PostgreSQL
+-запуск одной командой
+-без docker-compose
+
+Структура проекта
+
+project/
+├── app.py
+├── requirements.txt
+├── init.sql
+├── start.sh
+└── Dockerfile
+
+
+requirements.txt
+---
+flask
+psycopg2-binary
+---
+
+SQL инициализация:
+init.sql
+---
+CREATE TABLE IF NOT EXISTS demo(
+    id SERIAL PRIMARY KEY,
+    name TEXT
+);
+---
+
+Скрипт запуска:
+
+start.sh
+---
+#!/bin/bash
+
+service postgresql start
+
+su postgres -c "psql -c \"CREATE USER admin WITH PASSWORD 'admin';\"" || true
+su postgres -c "psql -c \"CREATE DATABASE testdb OWNER admin;\"" || true
+su postgres -c "psql testdb < /init.sql" || true
+
+python app.py
+---
+
+Dockerfile (мультисервис внутри контейнера):
+
+Dockerfile
+---
+FROM python:3.11-slim
+
+RUN apt-get update && \
+    apt-get install -y postgresql postgresql-contrib && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+
+COPY app.py .
+COPY init.sql /
+COPY start.sh /
+
+RUN chmod +x /start.sh
+
+EXPOSE 8000
+
+CMD ["/start.sh"]
+---
+
+Сборка и запуск:
+
+сборка
+---
+docker build -t monolith-app
+---
+запуск
+---
+docker run -p 8000:8000 monolith-app
+---
+
+Это ТОЛЬКО учебный пример
+Так делать в продакшене НЕ надо
+Потому что:
+
+Монолитные системы сложно масштабировать
+Невозможно обновить частично, только полное обновление
+Нет абсолютно никакой отказоустойчивости
+Принципы сервисности нарушаются
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+Так делать не нужно, инструкцию писал только для примера, чтобы немного упростить задачу
+
+
+

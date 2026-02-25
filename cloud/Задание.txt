@@ -1,0 +1,119 @@
+Теперь монолитное приложение разделим на сервисы(Docker compose)
+
+В прошлой работе:
+
+web + db были внутри одного контейнера
+Это называется:
+
+> монолитный контейнер
+
+В реальных облаках используется:
+
+> сервисная архитектура
+
+Где:
+
+* web — отдельный контейнер
+* database — отдельный контейнер
+* связь по внутренней сети
+
+---
+
+Структура проекта:
+
+project/
+├── app/
+│   ├── app.py
+│   └── requirements.txt
+├── Dockerfile
+├── docker-compose.yml
+---
+
+Часть 1 — Web приложение
+
+В app.py хранится ваш код приложения
+
+Часть 2 — Dockerfile (ТОЛЬКО WEB!):
+---
+
+FROM python:3.11-slim
+
+WORKDIR /app
+
+COPY app/requirements.txt .
+RUN pip install -r requirements.txt
+
+COPY app/app.py .
+
+EXPOSE 8000
+
+CMD ["python", "app.py"]
+---
+
+Часть 3 — Docker Compose (главная часть)
+
+docker-compose.yml
+---
+version: "3.9"
+
+services:
+
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DB_HOST: db
+      DB_NAME: testdb
+      DB_USER: admin
+      DB_PASSWORD: admin
+    depends_on:
+      - db
+
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: testdb
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+---
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+Почему DB_HOST = db
+
+Потому что:
+
+имя сервиса = DNS имя внутри docker сети
+Compose создаёт:
+
+внутреннюю сеть
+внутренний DNS
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+Часть 4 — Запуск
+
+Запуск одной командой:
+---
+docker compose up --build
+---
+
+Проверка
+
+В Codespaces:
+
+Ports → 8000 → Public
+
+Открыть браузер
+
+Должно быть:
+---
+Connected to DB container!
+---
+
+Часть 5 — Демонстрационный эксперимент, побаловаться
+
+Попробуйте выполнить:
+---
+docker compose stop db
+---
+Если дошли до 5 части по инструкции, можете лично мне сказать, зачем вы сделали 5
+часть и что она показывает, поставлю монетки =)
